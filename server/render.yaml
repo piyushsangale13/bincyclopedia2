@@ -1,0 +1,28 @@
+# Render Blueprint for the FastAPI + WebSocket server.
+# In the Render dashboard: New > Blueprint, point it at this repo, set the
+# root directory to `server`. Or create a Web Service manually with the
+# build/start commands below.
+services:
+  - type: web
+    name: bincyclopedia-server
+    runtime: python
+    plan: free
+    rootDir: server
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: MONGODB_URI
+        sync: false # set in dashboard — your MongoDB Atlas connection string
+      - key: DB_NAME
+        value: bincyclopedia
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRE_MINUTES
+        value: '10080'
+      - key: CORS_ORIGINS
+        # set in dashboard. Supports "*" wildcard for one subdomain label, e.g.
+        # http://localhost:5173,https://bincyclopedia*.vercel.app
+        sync: false
+      - key: PYTHON_VERSION
+        value: '3.11.9'

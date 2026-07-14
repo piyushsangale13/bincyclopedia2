@@ -1,0 +1,55 @@
+# Local development stack: MongoDB + FastAPI server + Vite client.
+# Usage:  docker compose up --build
+#   client  -> http://localhost:5173
+#   server  -> http://localhost:8000  (docs at /docs)
+#   mongo   -> localhost:27017
+#
+# In production you deploy the client to Vercel and the server to Render;
+# this file is only for running everything together on your machine.
+
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    ports:
+      - '27017:27017'
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ['CMD', 'mongosh', '--eval', "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  server:
+    build: ./server
+    restart: unless-stopped
+    depends_on:
+      mongo:
+        condition: service_healthy
+    environment:
+      MONGODB_URI: mongodb://mongo:27017
+      DB_NAME: bincyclopedia
+      JWT_SECRET: local-dev-secret-change-me
+      JWT_EXPIRE_MINUTES: '10080'
+      CORS_ORIGINS: http://localhost:5173
+      PORT: '8000'
+    ports:
+      - '8000:8000'
+
+  client:
+    build: ./client
+    restart: unless-stopped
+    depends_on:
+      - server
+    environment:
+      # Vite reads VITE_-prefixed env vars at dev-server start.
+      VITE_API_URL: http://localhost:8000
+    ports:
+      - '5173:5173'
+    volumes:
+      - ./client:/app
+      - /app/node_modules
+
+volumes:
+  mongo_data:
